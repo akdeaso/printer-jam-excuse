@@ -1,8 +1,10 @@
 """Entry for 'The Funniest One-Line Excuse Your Printer Gave for Jamming Again'.
 
-Writes one excuse line, in the printer's own first-person voice, to
-$MAKEFUN_OUTPUT_DIR/entry.txt (falling back to /output/entry.txt,
-per the bounty rules). Standard library only.
+The printer read the birthday card, stopped at the exact phrase that
+would expose a four-year family secret, and refused to be the one who
+tells her. Writes that one excuse line, in the printer's own
+first-person voice, to $MAKEFUN_OUTPUT_DIR/entry.txt (falling back to
+/output/entry.txt, per the bounty rules). Standard library only.
 """
 
 import os
@@ -17,8 +19,11 @@ MAX_CHARS = 160
 
 
 def validate(text):
-    if not text.strip():
-        raise ValueError("entry must not be empty")
+    # The bounty gate: one printable line of 1..160 characters, exactly
+    # as judged. Reject anything that would change the line on paper:
+    # surrounding whitespace, line breaks, or control characters.
+    if text != text.strip() or not text:
+        raise ValueError("entry must not be empty or padded")
     if "\n" in text or "\r" in text:
         raise ValueError("entry must be a single line")
     if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
@@ -29,11 +34,16 @@ def validate(text):
 
 
 def main():
-    validate(ENTRY)
+    line = validate(ENTRY)
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(ENTRY + "\n")
+    out_path = os.path.join(out_dir, "entry.txt")
+    # Write the judged line verbatim plus one trailing newline, and
+    # flush it to disk before reporting success.
+    with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(line + "\n")
+        f.flush()
+        os.fsync(f.fileno())
     return 0
 
 
